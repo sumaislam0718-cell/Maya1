@@ -52,8 +52,8 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private const val TAG = "MayaAiService"
-private const val PRIMARY_TIMEOUT_MS = 25_000L
-private const val FALLBACK_TIMEOUT_MS = 35_000L
+private const val PRIMARY_TIMEOUT_MS = 10_000L
+private const val FALLBACK_TIMEOUT_MS = 15_000L
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -168,8 +168,8 @@ class MayaAiService(private val appContext: Context? = null) {
     private fun getPrimaryModel(): GenerativeModel {
         appContext?.let { ensureFirebaseAppInitialized(it) }
         return Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
-            generationConfig = buildConfig(ThinkingLevel.LOW),
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = buildConfig(ThinkingLevel.MINIMAL),
             systemInstruction = companionInstruction
         )
     }

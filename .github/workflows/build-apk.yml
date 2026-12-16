@@ -50,7 +50,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Prepare environment and debug keystore
-        run: |
+        run: |-
           sed -i 's/\r$//' ./gradlew
           chmod +x ./gradlew
           if [ ! -f .env ] && [ -f .env.example ]; then
@@ -58,55 +58,53 @@ jobs:
           fi
           mkdir -p app
           if [ ! -f app/google-services.json ]; then
-            cat << 'EOF' > app/google-services.json
-{
-  "project_info": {
-    "project_number": "1041426464620",
-    "project_id": "gen-lang-client-0313031844",
-    "storage_bucket": "gen-lang-client-0313031844.firebasestorage.app"
-  },
-  "client": [
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:1041426464620:android:629f9e6b5abfcaa2e4fd49",
-        "android_client_info": {
-          "package_name": "com.aistudio.mayalive.kxzqvm"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "1041426464620-k5fl1vpm6ks0kd40ooqsa8oqtafopi0p.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.aistudio.mayalive.kxzqvm",
-            "certificate_hash": "508d52dc82f598b9888c97afe0932dc20bafef51"
-          }
-        },
-        {
-          "client_id": "1041426464620-fp6ui81hbq0ecu1rn2rq8lrnv9s728fk.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyCPEWYorKjqOb84DL6iuDYkcN0QzE4vCLc"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "1041426464620-fp6ui81hbq0ecu1rn2rq8lrnv9s728fk.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    }
-  ],
-  "configuration_version": "1"
-}
-EOF
+            printf '%s\n' '{' \
+              '  "project_info": {' \
+              '    "project_number": "1041426464620",' \
+              '    "project_id": "gen-lang-client-0313031844",' \
+              '    "storage_bucket": "gen-lang-client-0313031844.firebasestorage.app"' \
+              '  },' \
+              '  "client": [' \
+              '    {' \
+              '      "client_info": {' \
+              '        "mobilesdk_app_id": "1:1041426464620:android:629f9e6b5abfcaa2e4fd49",' \
+              '        "android_client_info": {' \
+              '          "package_name": "com.aistudio.mayalive.kxzqvm"' \
+              '        }' \
+              '      },' \
+              '      "oauth_client": [' \
+              '        {' \
+              '          "client_id": "1041426464620-k5fl1vpm6ks0kd40ooqsa8oqtafopi0p.apps.googleusercontent.com",' \
+              '          "client_type": 1,' \
+              '          "android_info": {' \
+              '            "package_name": "com.aistudio.mayalive.kxzqvm",' \
+              '            "certificate_hash": "508d52dc82f598b9888c97afe0932dc20bafef51"' \
+              '          }' \
+              '        },' \
+              '        {' \
+              '          "client_id": "1041426464620-fp6ui81hbq0ecu1rn2rq8lrnv9s728fk.apps.googleusercontent.com",' \
+              '          "client_type": 3' \
+              '        }' \
+              '      ],' \
+              '      "api_key": [' \
+              '        {' \
+              '          "current_key": "AIzaSyCPEWYorKjqOb84DL6iuDYkcN0QzE4vCLc"' \
+              '        }' \
+              '      ],' \
+              '      "services": {' \
+              '        "appinvite_service": {' \
+              '          "other_platform_oauth_client": [' \
+              '            {' \
+              '              "client_id": "1041426464620-fp6ui81hbq0ecu1rn2rq8lrnv9s728fk.apps.googleusercontent.com",' \
+              '              "client_type": 3' \
+              '            }' \
+              '          ]' \
+              '        }' \
+              '      }' \
+              '    }' \
+              '  ],' \
+              '  "configuration_version": "1"' \
+              '}' > app/google-services.json
           fi
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
