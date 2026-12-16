@@ -80,7 +80,7 @@ class LiveVoiceEngine(
     private var wakeTriggeredThisSession = false
     private var isPausedForSpeechOrTurn = false
 
-    private var currentPitch = 1.10f
+    private var currentPitch = 1.32f
     private var currentSpeed = 0.92f
     private var preferredLanguage = PreferredLanguage.BENGALI
     private var voiceSourceMode = VoiceSourceMode.MAYA_FEMININE
@@ -159,9 +159,13 @@ class LiveVoiceEngine(
         }
 
         val femaleHints = listOf(
-            "female", "bn-bd-x-ban", "bn-in-x-bnf", "bn-in-x-bnd", "bn-bd-x-baa",
-            "sfg", "tpf", "iol", "iob", "gba", "sfb", "woman", "girl", "neural", "wavenet", "studio"
+            "female", "woman", "girl", "ban", "bnf", "bnd", "bnc", "baa",
+            "sfg", "tpf", "iol", "iob", "gba", "sfb", "neural", "wavenet", "studio", "f00", "female-1"
         )
+        val maleHints = listOf(
+            "-bad", "_bad", "bn-bd-x-bad", "bn-in-x-bnm", "-bnm", "_bnm", "male", "-man", "#male"
+        )
+
         val matchingLangVoices = voices.filter {
             it.locale.language.equals(targetLocale.language, ignoreCase = true)
         }
@@ -170,16 +174,22 @@ class LiveVoiceEngine(
         }
 
         fun pickFemale(pool: List<Voice>): Voice? {
-            return pool.sortedByDescending { voice ->
+            val nonMalePool = pool.filter { voice ->
+                val name = voice.name.lowercase()
+                !maleHints.any { it in name }
+            }
+            val targetPool = if (nonMalePool.isNotEmpty()) nonMalePool else pool
+
+            return targetPool.sortedByDescending { voice ->
                 var score = 0
                 val name = voice.name.lowercase()
-                if (femaleHints.any { it in name }) score += 18
-                if ("neural" in name || "wavenet" in name) score += 10
-                if ("male" in name && "female" !in name) score -= 35
+                if (femaleHints.any { it in name }) score += 40
+                if ("neural" in name || "wavenet" in name) score += 15
+                if (maleHints.any { it in name }) score -= 80
                 if (voice.quality >= Voice.QUALITY_VERY_HIGH) score += 9
                 else if (voice.quality >= Voice.QUALITY_HIGH) score += 6
-                if (voice.locale.country.equals("BD", true)) score += 7
-                if (voice.locale.country.equals("IN", true) && voice.locale.language == "bn") score += 4
+                if (voice.locale.country.equals("BD", true)) score += 8
+                if (voice.locale.country.equals("IN", true) && voice.locale.language == "bn") score += 5
                 score
             }.firstOrNull()
         }
@@ -193,7 +203,7 @@ class LiveVoiceEngine(
                 VoiceSourceMode.UPLOADED_VOICE -> "কাস্টম কণ্ঠ"
                 VoiceSourceMode.CUSTOM_TTS_API -> "Voice API"
             }
-            _voiceReadyLabel.value = "$modeTag: $langLabel (${if (chosen.quality >= Voice.QUALITY_HIGH) "HD Natural" else "Smooth"})"
+            _voiceReadyLabel.value = "$modeTag: $langLabel (${if (chosen.quality >= Voice.QUALITY_HIGH) "HD Natural" else "Sweet"})"
         } else {
             val bdResult = engine.setLanguage(Locale.forLanguageTag("bn-BD"))
             if (bdResult == TextToSpeech.LANG_MISSING_DATA || bdResult == TextToSpeech.LANG_NOT_SUPPORTED) {
@@ -209,12 +219,43 @@ class LiveVoiceEngine(
             }
         }
         val effectivePitch = if (voiceSourceMode == VoiceSourceMode.MAYA_FEMININE) {
-            currentPitch.coerceIn(1.04f, 1.24f)
+            currentPitch.coerceIn(1.24f, 1.55f)
         } else {
-            currentPitch
+            currentPitch.coerceIn(0.78f, 1.55f)
         }
         engine.setPitch(effectivePitch)
-        engine.setSpeechRate(currentSpeed)
+        engine.setSpeechRate(currentSpeed.coerceIn(0.75f, 1.30f))
+    }
+
+    private fun selectCustomTunedVoice(targetLocale: Locale, targetPitch: Float) {
+        val engine = tts ?: return
+        val voices = try {
+            engine.voices?.toList().orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val matchingLangVoices = voices.filter {
+            it.locale.language.equals(targetLocale.language, ignoreCase = true)
+        }
+        val femaleHints = listOf("female", "woman", "girl", "ban", "bnf", "bnd", "bnc", "f00", "female-1")
+        val maleHints = listOf("-bad", "_bad", "bn-bd-x-bad", "bn-in-x-bnm", "-bnm", "_bnm", "male", "-man", "#male")
+
+        val isTargetFemale = targetPitch >= 1.20f
+        val chosen = matchingLangVoices.firstOrNull { voice ->
+            val name = voice.name.lowercase()
+            if (isTargetFemale) {
+                femaleHints.any { it in name } && !maleHints.any { it in name }
+            } else {
+                maleHints.any { it in name }
+            }
+        } ?: matchingLangVoices.firstOrNull()
+
+        if (chosen != null) {
+            engine.voice = chosen
+        }
+        engine.setPitch(targetPitch.coerceIn(0.75f, 1.60f))
+        engine.setSpeechRate(currentSpeed.coerceIn(0.75f, 1.30f))
+        _voiceReadyLabel.value = "কাস্টম আপলোড করা কণ্ঠ সক্রিয় (পিচ: ${String.format("%.2f", targetPitch)}x)"
     }
 
     fun updateVoiceTuning(
@@ -224,15 +265,15 @@ class LiveVoiceEngine(
         sourceMode: VoiceSourceMode = voiceSourceMode,
         apiConfig: CustomApiConfig = customApiConfig
     ) {
-        currentPitch = pitch.coerceIn(0.75f, 1.40f)
-        currentSpeed = speed.coerceIn(0.75f, 1.30f)
+        currentPitch = pitch.coerceIn(0.75f, 1.60f)
+        currentSpeed = speed.coerceIn(0.75f, 1.35f)
         preferredLanguage = language
         voiceSourceMode = sourceMode
         customApiConfig = apiConfig
         val effectivePitch = if (voiceSourceMode == VoiceSourceMode.MAYA_FEMININE) {
-            currentPitch.coerceIn(1.04f, 1.24f)
+            currentPitch.coerceIn(1.24f, 1.55f)
         } else {
-            currentPitch
+            currentPitch.coerceIn(0.75f, 1.60f)
         }
         tts?.setPitch(effectivePitch)
         tts?.setSpeechRate(currentSpeed)
@@ -283,6 +324,27 @@ class LiveVoiceEngine(
             return
         }
 
+        if (voiceSourceMode == VoiceSourceMode.MAYA_FEMININE) {
+            scope.launch {
+                val played = customVoiceManager.synthesizeAndPlayNaturalBengaliFemaleTts(
+                    text = cleanText,
+                    onStarted = {
+                        _isSpeaking.value = true
+                        startSpeechWaveAnimation()
+                    },
+                    onCompleted = {
+                        _isSpeaking.value = false
+                        stopSpeechWaveAnimation()
+                        onDoneSpeakingCallback?.invoke()
+                    }
+                )
+                if (!played) {
+                    speakWithAndroidTts(cleanText, emotion, onComplete)
+                }
+            }
+            return
+        }
+
         speakWithAndroidTts(cleanText, emotion, onComplete)
     }
 
@@ -303,7 +365,11 @@ class LiveVoiceEngine(
             preferredLanguage == PreferredLanguage.AUTO -> Locale.forLanguageTag("bn-BD")
             else -> Locale.US
         }
-        selectBestFeminineVoice(locale)
+        if (voiceSourceMode == VoiceSourceMode.UPLOADED_VOICE) {
+            selectCustomTunedVoice(locale, currentPitch)
+        } else {
+            selectBestFeminineVoice(locale)
+        }
 
         // Emotion-adaptive prosody so Maya's voice sounds expressive, sweet, and alive
         val (pitchMult, speedMult) = when (emotion) {
@@ -314,12 +380,12 @@ class LiveVoiceEngine(
             else -> 1.0f to 0.98f
         }
         val basePitch = if (voiceSourceMode == VoiceSourceMode.MAYA_FEMININE) {
-            currentPitch.coerceIn(1.04f, 1.24f)
+            (currentPitch * 1.02f).coerceIn(1.24f, 1.55f)
         } else {
-            currentPitch
+            currentPitch.coerceIn(0.75f, 1.60f)
         }
-        engine.setPitch((basePitch * pitchMult).coerceIn(0.85f, 1.28f))
-        engine.setSpeechRate((currentSpeed * speedMult).coerceIn(0.76f, 1.18f))
+        engine.setPitch((basePitch * pitchMult).coerceIn(0.75f, 1.65f))
+        engine.setSpeechRate((currentSpeed * speedMult).coerceIn(0.75f, 1.30f))
 
         // Split by sentence punctuation so TTS pauses smoothly like a real human breath
         val phrases = cleanText

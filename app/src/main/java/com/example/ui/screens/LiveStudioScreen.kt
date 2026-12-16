@@ -1131,7 +1131,7 @@ private fun CreateCustomMoodDialog(
         )
     }
     var pitch by remember(initialMood) {
-        mutableFloatStateOf((initialMood?.voicePitch ?: 1.11).toFloat().coerceIn(0.85f, 1.35f))
+        mutableFloatStateOf((initialMood?.voicePitch ?: 1.34).toFloat().coerceIn(0.85f, 1.55f))
     }
     var speed by remember(initialMood) {
         mutableFloatStateOf((initialMood?.voiceSpeed ?: 0.92).toFloat().coerceIn(0.75f, 1.20f))
@@ -1157,7 +1157,7 @@ private fun CreateCustomMoodDialog(
                             name = "গার্লফ্রেন্ড মুড"
                             stylePrompt = "তুমি আমার মিষ্টি, রোমান্টিক ও যত্নশীল গার্লফ্রেন্ড। আদর করে 'জান' বা 'বাবু' বলে ডাকবে, ভালোবাসা ভরা কথা বলবে এবং মাঝে মাঝে ফ্লাইং কিস দেবে।"
                             baseEmotion = MayaEmotion.FLYING_KISS
-                            pitch = 1.12f
+                            pitch = 1.34f
                             speed = 0.90f
                         },
                         label = { Text("গার্লফ্রেন্ড") }
@@ -1167,7 +1167,7 @@ private fun CreateCustomMoodDialog(
                             name = "নরমাল মুড"
                             stylePrompt = "স্বাভাবিক, ভদ্র, শান্ত ও বন্ধুত্বপূর্ণ নরমাল মুডে সহজভাবে সব প্রশ্নের উত্তর দাও।"
                             baseEmotion = MayaEmotion.HAPPY
-                            pitch = 1.09f
+                            pitch = 1.30f
                             speed = 0.93f
                         },
                         label = { Text("নরমাল") }
@@ -1177,8 +1177,8 @@ private fun CreateCustomMoodDialog(
                             name = "অভিমানী মুড"
                             stylePrompt = "তুমি একটু মিষ্টি অভিমানী হয়ে কথা বলবে, যেমন দেরি করলে রাগ করো আর আদর করলে গলে যাও।"
                             baseEmotion = MayaEmotion.CARING
-                            pitch = 1.13f
-                            speed = 0.90f
+                            pitch = 1.36f
+                            speed = 0.89f
                         },
                         label = { Text("অভিমানী") }
                     )
@@ -1225,7 +1225,7 @@ private fun CreateCustomMoodDialog(
                     }
                 }
                 Text("কণ্ঠের সুর (Pitch): ${String.format("%.2f", pitch)}x", style = MaterialTheme.typography.labelMedium)
-                Slider(value = pitch, onValueChange = { pitch = it }, valueRange = 0.85f..1.35f)
+                Slider(value = pitch, onValueChange = { pitch = it }, valueRange = 0.85f..1.55f)
                 Text("গতি: ${String.format("%.2f", speed)}x", style = MaterialTheme.typography.labelMedium)
                 Slider(value = speed, onValueChange = { speed = it }, valueRange = 0.75f..1.20f)
 

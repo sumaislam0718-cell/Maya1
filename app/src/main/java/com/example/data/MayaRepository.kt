@@ -173,16 +173,16 @@ class MayaRepository(
 
     suspend fun ensureProfileInitialized(): Result<Unit> = runCatching {
         val existing = db.profileDao().getProfileOnce()
+        val now = System.currentTimeMillis()
+        val todayKey = dateKeyFor(now)
         if (existing == null) {
-            val now = System.currentTimeMillis()
-            val todayKey = dateKeyFor(now)
             db.profileDao().upsertProfile(
                 UserProfile(
                     id = 1,
                     displayName = "বন্ধু",
                     companionName = "মায়া",
                     preferredLanguage = PreferredLanguage.BENGALI.name,
-                    voicePitch = 1.10,
+                    voicePitch = 1.34,
                     voiceSpeed = 0.92,
                     voiceSourceMode = VoiceSourceMode.MAYA_FEMININE.name,
                     autoMoodDetectEnabled = true,
@@ -197,15 +197,36 @@ class MayaRepository(
                     updatedAtMillis = now
                 )
             )
+        } else if (existing.voicePitch < 1.25) {
+            // Automatically upgrade legacy pitch from SQLite to sweet feminine voice
+            db.profileDao().upsertProfile(
+                existing.copy(
+                    voicePitch = 1.34,
+                    voiceSpeed = 0.92,
+                    updatedAtMillis = now
+                )
+            )
         }
-        val existingMoodNames = db.customMoodDao().getMoodsOnce().map { it.name }.toSet()
-        val now = System.currentTimeMillis()
+        val existingMoods = db.customMoodDao().getMoodsOnce()
+        existingMoods.forEach { mood ->
+            if (mood.voicePitch < 1.25) {
+                val upgraded = when {
+                    "গার্লফ্রেন্ড" in mood.name -> 1.35
+                    "নরমাল" in mood.name -> 1.32
+                    "মিষ্টি" in mood.name -> 1.36
+                    "মজার" in mood.name -> 1.38
+                    else -> 1.30
+                }
+                db.customMoodDao().updateMood(mood.copy(voicePitch = upgraded))
+            }
+        }
+        val existingMoodNames = existingMoods.map { it.name }.toSet()
         val defaultMoods = listOf(
             CustomMood(
                 name = "গার্লফ্রেন্ড মুড",
                 stylePrompt = "তুমি ইউজারের একদম মিষ্টি, রোমান্টিক ও যত্নশীল গার্লফ্রেন্ড। আদর করে 'জান' বা 'বাবু' বলে ডাকবে, ভালোবাসা ভরা কথা বলবে এবং মাঝে মাঝে ফ্লাইং কিস দেবে।",
                 baseEmotion = MayaEmotion.FLYING_KISS.name,
-                voicePitch = 1.12,
+                voicePitch = 1.34,
                 voiceSpeed = 0.90,
                 createdAtMillis = now + 2000L
             ),
@@ -213,7 +234,7 @@ class MayaRepository(
                 name = "নরমাল মুড",
                 stylePrompt = "স্বাভাবিক, ভদ্র, শান্ত ও বন্ধুত্বপূর্ণ নরমাল মুডে সহজভাবে সব প্রশ্নের উত্তর দাও।",
                 baseEmotion = MayaEmotion.HAPPY.name,
-                voicePitch = 1.09,
+                voicePitch = 1.30,
                 voiceSpeed = 0.93,
                 createdAtMillis = now + 1000L
             ),
@@ -221,24 +242,24 @@ class MayaRepository(
                 name = "মিষ্টি ও আদুরে",
                 stylePrompt = "অনেক আদর, যত্ন আর মিষ্টি হাসিখুশি মেয়েলি ভঙ্গিতে কথা বলো।",
                 baseEmotion = MayaEmotion.CARING.name,
-                voicePitch = 1.13,
-                voiceSpeed = 0.91,
+                voicePitch = 1.36,
+                voiceSpeed = 0.89,
                 createdAtMillis = now
             ),
             CustomMood(
                 name = "দুষ্টুমি ও মজার",
                 stylePrompt = "বন্ধুর মতো মজা, খুনসুটি আর প্রাণবন্ত হাসি নিয়ে কথা বলো।",
                 baseEmotion = MayaEmotion.LAUGHING.name,
-                voicePitch = 1.14,
-                voiceSpeed = 0.97,
+                voicePitch = 1.38,
+                voiceSpeed = 0.96,
                 createdAtMillis = now - 1000L
             ),
             CustomMood(
                 name = "কাজের ও ফোকাসড",
                 stylePrompt = "বুদ্ধিমান, গোছানো এবং দ্রুত কাজের সমাধান দেওয়ার মুডে কথা বলো।",
                 baseEmotion = MayaEmotion.PROUD.name,
-                voicePitch = 1.08,
-                voiceSpeed = 0.96,
+                voicePitch = 1.28,
+                voiceSpeed = 0.95,
                 createdAtMillis = now - 2000L
             )
         )

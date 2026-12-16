@@ -101,7 +101,7 @@ fun SettingsSheet(
         mutableStateOf(PreferredLanguage.fromRaw(profile?.preferredLanguage))
     }
     var pitch by remember(profile) {
-        mutableFloatStateOf((profile?.voicePitch ?: 1.14).toFloat().coerceIn(0.75f, 1.45f))
+        mutableFloatStateOf((profile?.voicePitch ?: 1.32).toFloat().coerceIn(0.80f, 1.55f))
     }
     var speed by remember(profile) {
         mutableFloatStateOf((profile?.voiceSpeed ?: 0.95).toFloat().coerceIn(0.75f, 1.35f))
@@ -393,28 +393,28 @@ fun SettingsSheet(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             FilterChip(
-                                selected = pitch in 1.09f..1.13f && speed in 0.88f..0.92f,
+                                selected = pitch in 1.32f..1.36f && speed in 0.88f..0.92f,
                                 onClick = {
-                                    pitch = 1.11f
+                                    pitch = 1.34f
                                     speed = 0.90f
                                 },
-                                label = { Text("মিষ্টি রোমান্টিক") }
+                                label = { Text("মিষ্টি রোমান্টিক (মেয়ে)") }
                             )
                             FilterChip(
-                                selected = pitch in 1.05f..1.08f && speed in 0.92f..0.95f,
+                                selected = pitch in 1.37f..1.42f && speed in 0.90f..0.94f,
                                 onClick = {
-                                    pitch = 1.07f
-                                    speed = 0.93f
+                                    pitch = 1.38f
+                                    speed = 0.92f
                                 },
-                                label = { Text("সফট ন্যাচারাল") }
+                                label = { Text("কিউট মেয়ে কণ্ঠ") }
                             )
                             FilterChip(
-                                selected = pitch >= 1.14f && speed >= 0.96f,
+                                selected = pitch in 1.26f..1.30f && speed in 0.92f..0.96f,
                                 onClick = {
-                                    pitch = 1.15f
-                                    speed = 0.97f
+                                    pitch = 1.28f
+                                    speed = 0.94f
                                 },
-                                label = { Text("প্রাণবন্ত ও হাসিখুশি") }
+                                label = { Text("ন্যাচারাল সফট (মেয়ে)") }
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -425,7 +425,7 @@ fun SettingsSheet(
                         Slider(
                             value = pitch,
                             onValueChange = { pitch = it },
-                            valueRange = 0.85f..1.35f
+                            valueRange = 0.85f..1.55f
                         )
                         Text(
                             text = "কথা বলার গতি (Smoothness): ${String.format("%.2f", speed)}x",

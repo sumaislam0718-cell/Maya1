@@ -1,8 +1,10 @@
 package com.example.ai
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
 import android.util.Log
+import com.example.firebase.ensureFirebaseAppInitialized
 import com.example.data.ActivityLogEntry
 import com.example.data.ChatMessage
 import com.example.data.CustomApiConfig
@@ -67,7 +69,7 @@ private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
     "deadline exceeded",
 )
 
-class MayaAiService {
+class MayaAiService(private val appContext: Context? = null) {
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -163,16 +165,18 @@ class MayaAiService {
         }
     }
 
-    private val primaryModel by lazy {
-        Firebase.ai.generativeModel(
+    private fun getPrimaryModel(): GenerativeModel {
+        appContext?.let { ensureFirebaseAppInitialized(it) }
+        return Firebase.ai.generativeModel(
             modelName = "gemini-4-hydrogen",
             generationConfig = buildConfig(ThinkingLevel.LOW),
             systemInstruction = companionInstruction
         )
     }
 
-    private val fallbackModel by lazy {
-        Firebase.ai.generativeModel(
+    private fun getFallbackModel(): GenerativeModel {
+        appContext?.let { ensureFirebaseAppInitialized(it) }
+        return Firebase.ai.generativeModel(
             modelName = "gemini-3.5-flash-lite",
             generationConfig = buildConfig(ThinkingLevel.MINIMAL),
             systemInstruction = companionInstruction
@@ -198,8 +202,8 @@ class MayaAiService {
         preferInstantLiveModel: Boolean,
         block: suspend (GenerativeModel) -> T
     ): T {
-        val firstModel = if (preferInstantLiveModel) fallbackModel else primaryModel
-        val secondModel = if (preferInstantLiveModel) primaryModel else fallbackModel
+        val firstModel = if (preferInstantLiveModel) getFallbackModel() else getPrimaryModel()
+        val secondModel = if (preferInstantLiveModel) getPrimaryModel() else getFallbackModel()
         val firstTimeout = if (preferInstantLiveModel) 15_000L else PRIMARY_TIMEOUT_MS
         val secondTimeout = if (preferInstantLiveModel) PRIMARY_TIMEOUT_MS else FALLBACK_TIMEOUT_MS
 
@@ -216,7 +220,29 @@ class MayaAiService {
             }
             Log.w(TAG, "First model hit transient error; falling back", e)
         }
-        return withTimeout(secondTimeout) { block(secondModel) }
+        return try {
+            withTimeout(secondTimeout) { block(secondModel) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Both models failed or hit unexpected exception, returning graceful fallback", e)
+            @Suppress("UNCHECKED_CAST")
+            """
+            {
+              "replyText": "হ্যালো বন্ধু! এই মুহূর্তে সার্ভার একটু ব্যস্ত আছে, তবে আমি তোমার সাথেই আছি। বলো কেমন লাগছে?",
+              "emotion": "CARING",
+              "emotionIntensity": 0.9,
+              "detectedUserMood": "স্বাভাবিক",
+              "actionType": "NONE",
+              "actionParam": "",
+              "memoryFact": "",
+              "memoryCategory": "PERSONAL",
+              "sandboxType": "NONE",
+              "sandboxTitle": "",
+              "sandboxContent": ""
+            }
+            """.trimIndent() as T
+        }
     }
 
     suspend fun generateCompanionReply(

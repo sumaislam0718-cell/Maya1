@@ -764,8 +764,14 @@ class MayaViewModel(
             } catch (e: Exception) {
                 Log.e(VM_TAG, "Companion reply failed", e)
                 _isThinking.value = false
-                _currentEmotion.value = MayaEmotion.CARING
-                _aiErrorBanner.value = e.localizedMessage ?: "এই মুহূর্তে মায়া উত্তর দিতে পারেনি।"
+                val errMsg = e.localizedMessage.orEmpty()
+                _aiErrorBanner.value = when {
+                    "firebaseapp" in errMsg.lowercase() ->
+                        "Firebase সংযোগ পুনরায় নিশ্চিত করা হয়েছে। আরেকবার বলো বা মেসেজ পাঠাও।"
+                    "app check" in errMsg.lowercase() ->
+                        "বিল্ট-ইন AI টোকেন সংযোগে সমস্যা হয়েছে। অ্যাপের সেটিংস থেকে কাস্টম Gemini API দিয়েও সরাসরি চালাতে পারো।"
+                    else -> e.localizedMessage ?: "এই মুহূর্তে মায়া উত্তর দিতে পারেনি।"
+                }
                 voiceEngine.resumeWakeWordIfEnabled()
             }
         }

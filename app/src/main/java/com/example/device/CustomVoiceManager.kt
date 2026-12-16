@@ -18,6 +18,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.net.URLEncoder
 import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -54,18 +55,22 @@ class CustomVoiceManager(private val context: Context) {
             } ?: error("অডিও ফাইলটি পড়া যায়নি।")
 
             val (pitchHz, cadenceFactor) = analyzeAudioPitchAndCadence(destFile.absolutePath)
-            // Map human voice fundamental frequency (85Hz..300Hz) into TTS pitch factor (0.82..1.34)
+            // Map human voice fundamental frequency into distinct TTS pitch:
+            // Male voices (~85-135Hz) -> 0.80..0.94x (rich deep tone)
+            // Neutral/Young (~135-170Hz) -> 0.96..1.18x
+            // Female voices (~170-260Hz) -> 1.28..1.48x (sweet feminine tone)
             val pitchFactor = when {
-                pitchHz <= 0 -> 1.14
-                pitchHz < 125 -> (0.84 + (pitchHz - 85).coerceAtLeast(0) * 0.0025).coerceIn(0.82, 0.96)
-                pitchHz < 175 -> (0.98 + (pitchHz - 125) * 0.0024).coerceIn(0.98, 1.12)
-                else -> (1.13 + (pitchHz - 175) * 0.0018).coerceIn(1.13, 1.34)
+                pitchHz <= 0 -> 1.34
+                pitchHz < 130 -> (0.82 + (pitchHz - 85).coerceAtLeast(0) * 0.0020).coerceIn(0.80, 0.94)
+                pitchHz < 170 -> (0.96 + (pitchHz - 130) * 0.0022).coerceIn(0.96, 1.18)
+                pitchHz < 230 -> (1.28 + (pitchHz - 170) * 0.0022).coerceIn(1.28, 1.45)
+                else -> (1.45 + (pitchHz - 230) * 0.0015).coerceIn(1.45, 1.58)
             }
             UploadedVoiceAnalysis(
                 displayName = fileName.substringBeforeLast('.').ifBlank { "কাস্টম কণ্ঠ" },
                 localFilePath = destFile.absolutePath,
                 estimatedPitchFactor = pitchFactor,
-                estimatedSpeedFactor = cadenceFactor.coerceIn(0.88, 1.08),
+                estimatedSpeedFactor = cadenceFactor.coerceIn(0.85, 1.12),
                 estimatedHz = pitchHz
             )
         }
@@ -223,6 +228,55 @@ class CustomVoiceManager(private val context: Context) {
         } catch (e: Exception) {
             Log.e(CVOICE_TAG, "Failed playing local audio", e)
             onCompleted()
+        }
+    }
+
+    suspend fun synthesizeAndPlayNaturalBengaliFemaleTts(
+        text: String,
+        onStarted: () -> Unit,
+        onCompleted: () -> Unit
+    ): Boolean = withContext(Dispatchers.IO) {
+        val clean = text
+            .replace(Regex("[*_`#~]"), "")
+            .trim()
+            .take(300)
+        if (clean.isBlank()) return@withContext false
+
+        try {
+            val encoded = URLEncoder.encode(clean, "UTF-8")
+            val url = "https://translate.google.com/translate_tts?ie=UTF-8&tl=bn&client=tw-ob&q=$encoded"
+
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile; rv:128.0) Gecko/128.0 Firefox/128.0")
+                .header("Accept", "audio/mpeg")
+                .build()
+
+            httpClient.newCall(req).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.w(CVOICE_TAG, "Natural Bengali female TTS HTTP ${response.code}")
+                    return@withContext false
+                }
+                val bytes = response.body?.bytes() ?: return@withContext false
+                if (bytes.size < 512) return@withContext false
+
+                val tempFile = File(context.cacheDir, "maya_female_voice_${System.currentTimeMillis()}.mp3")
+                tempFile.writeBytes(bytes)
+                withContext(Dispatchers.Main) {
+                    playLocalAudioFile(
+                        filePath = tempFile.absolutePath,
+                        onStarted = onStarted,
+                        onCompleted = {
+                            tempFile.delete()
+                            onCompleted()
+                        }
+                    )
+                }
+                true
+            }
+        } catch (e: Exception) {
+            Log.w(CVOICE_TAG, "Natural Bengali female TTS failed; will fallback to on-device TTS", e)
+            false
         }
     }
 

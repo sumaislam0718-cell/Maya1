@@ -163,12 +163,12 @@ data class UserProfile(
     val displayName: String = "বন্ধু",
     val companionName: String = "মায়া",
     val preferredLanguage: String = PreferredLanguage.BENGALI.name,
-    val voicePitch: Double = 1.14,
-    val voiceSpeed: Double = 0.95,
+    val voicePitch: Double = 1.32,
+    val voiceSpeed: Double = 0.94,
     val voiceSourceMode: String = VoiceSourceMode.MAYA_FEMININE.name,
     val customVoiceName: String = "",
     val customVoiceFilePath: String = "",
-    val customVoicePitchFactor: Double = 1.12,
+    val customVoicePitchFactor: Double = 1.32,
     val customVoiceSpeedFactor: Double = 0.96,
     val autoMoodDetectEnabled: Boolean = true,
     val activeCustomMoodId: Long = 0L,
@@ -191,8 +191,8 @@ data class CustomMood(
     val name: String = "",
     val stylePrompt: String = "",
     val baseEmotion: String = MayaEmotion.HAPPY.name,
-    val voicePitch: Double = 1.14,
-    val voiceSpeed: Double = 0.95,
+    val voicePitch: Double = 1.32,
+    val voiceSpeed: Double = 0.94,
     val createdAtMillis: Long = System.currentTimeMillis()
 )
 

@@ -108,7 +108,7 @@ private fun MayaAppShell(startLiveVoiceFromWidget: Boolean = false) {
                 MayaViewModel(
                     appContext = app.applicationContext,
                     repository = MayaRepository(app.applicationContext),
-                    aiService = MayaAiService()
+                    aiService = MayaAiService(app.applicationContext)
                 )
             }
         }
