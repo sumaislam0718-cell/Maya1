@@ -1,0 +1,170 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidEmotion(val) {
+      return val in ['HAPPY', 'LAUGHING', 'CRYING', 'CARING', 'EXCITED', 'THINKING', 'SURPRISED', 'SLEEPY', 'PROUD'];
+    }
+
+    function isValidLanguage(val) {
+      return val in ['AUTO', 'BENGALI', 'ENGLISH'];
+    }
+
+    function isValidMemoryCategory(val) {
+      return val in ['PREFERENCE', 'ACTIVITY', 'HABIT', 'EMOTION', 'PERSONAL'];
+    }
+
+    function isValidActivityType(val) {
+      return val in ['MOVEMENT', 'PHONE_ACTION', 'EMOTION', 'VISION'];
+    }
+
+    function isValidMotionState(val) {
+      return val in ['STILL', 'WALKING', 'ACTIVE', 'SHAKING', 'UNKNOWN'];
+    }
+
+    // Entity Validators
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.companionName is string && data.companionName.size() >= 1 && data.companionName.size() <= 30 &&
+             data.preferredLanguage is string && isValidLanguage(data.preferredLanguage) &&
+             data.voicePitch is number && data.voicePitch >= 0.7 && data.voicePitch <= 1.5 &&
+             data.voiceSpeed is number && data.voiceSpeed >= 0.7 && data.voiceSpeed <= 1.5 &&
+             data.currentEmotion is string && isValidEmotion(data.currentEmotion) &&
+             data.totalStepsToday is int && data.totalStepsToday >= 0 && data.totalStepsToday <= 1000000;
+    }
+
+    function isValidMemoryEntry(data, userId) {
+      return data.userId == userId &&
+             data.fact is string && data.fact.size() >= 1 && data.fact.size() <= 500 &&
+             data.category is string && isValidMemoryCategory(data.category) &&
+             data.pinned is bool &&
+             data.importance is int && data.importance >= 1 && data.importance <= 5;
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.userId == userId &&
+             data.activityType is string && isValidActivityType(data.activityType) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.detail is string && data.detail.size() <= 400 &&
+             data.motionState is string && isValidMotionState(data.motionState) &&
+             data.emotionTag is string && data.emotionTag.size() >= 1 && data.emotionTag.size() <= 30 &&
+             data.stepDelta is int && data.stepDelta >= 0 && data.stepDelta <= 500000;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId == userId &&
+             data.sender in ['USER', 'MAYA'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             data.emotion is string && data.emotion.size() >= 1 && data.emotion.size() <= 30 &&
+             (!('actionTaken' in data) || (data.actionTaken is string && data.actionTaken.size() <= 120)) &&
+             (!('motionContext' in data) || (data.motionContext is string && data.motionContext.size() <= 80));
+    }
+
+    // 1. User Profile
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'companionName', 'preferredLanguage', 'voicePitch', 'voiceSpeed', 'currentEmotion', 'totalStepsToday', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'companionName', 'preferredLanguage', 'voicePitch', 'voiceSpeed', 'currentEmotion', 'totalStepsToday', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companionName', 'preferredLanguage', 'voicePitch', 'voiceSpeed', 'currentEmotion', 'totalStepsToday', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Long-Term Memories Subcollection
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'fact', 'category', 'pinned', 'importance', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'fact', 'category', 'pinned', 'importance', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidMemoryEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidMemoryEntry(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['fact', 'category', 'pinned', 'importance', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      // 3. Movement & Phone Control Activity Timeline
+      match /activities/{activityId} {
+        allow get: if isOwner(userId) && isValidId(activityId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(activityId) &&
+                         incoming().keys().hasAll(['userId', 'activityType', 'title', 'detail', 'motionState', 'emotionTag', 'stepDelta', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'activityType', 'title', 'detail', 'motionState', 'emotionTag', 'stepDelta', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidActivityLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(activityId);
+      }
+
+      // 4. Persistent Conversation History
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'sender', 'text', 'emotion', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sender', 'text', 'emotion', 'actionTaken', 'motionContext', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidChatMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

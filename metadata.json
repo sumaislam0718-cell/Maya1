@@ -1,0 +1,6 @@
+{
+  "name": "Maya Live",
+  "description": "An emotionally expressive 3D AI companion with live feminine voice conversation, movement awareness, long-term memory, and smart phone control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

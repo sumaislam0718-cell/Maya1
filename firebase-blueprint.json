@@ -1,0 +1,194 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User companion settings, voice preferences, and current emotional/activity summary.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name"
+        },
+        "companionName": {
+          "type": "string",
+          "description": "AI companion name"
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["AUTO", "BENGALI", "ENGLISH"],
+          "description": "Preferred conversation language"
+        },
+        "voicePitch": {
+          "type": "number",
+          "description": "Feminine voice pitch multiplier"
+        },
+        "voiceSpeed": {
+          "type": "number",
+          "description": "Voice speech rate multiplier"
+        },
+        "currentEmotion": {
+          "type": "string",
+          "enum": ["HAPPY", "LAUGHING", "CRYING", "CARING", "EXCITED", "THINKING", "SURPRISED", "SLEEPY", "PROUD"],
+          "description": "Current companion emotion"
+        },
+        "totalStepsToday": {
+          "type": "integer",
+          "description": "Tracked step count for today"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["userId", "displayName", "companionName", "preferredLanguage", "voicePitch", "voiceSpeed", "currentEmotion", "totalStepsToday", "createdAt", "updatedAt"]
+    },
+    "MemoryEntry": {
+      "title": "MemoryEntry",
+      "description": "Long-term memory fact learned or saved about the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "fact": {
+          "type": "string",
+          "description": "Remembered user fact, habit, or preference"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PREFERENCE", "ACTIVITY", "HABIT", "EMOTION", "PERSONAL"],
+          "description": "Memory category"
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether memory is pinned as core"
+        },
+        "importance": {
+          "type": "integer",
+          "description": "Importance score from 1 to 5"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when remembered"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated"
+        }
+      },
+      "required": ["userId", "fact", "category", "pinned", "importance", "createdAt", "updatedAt"]
+    },
+    "ActivityLogEntry": {
+      "title": "ActivityLogEntry",
+      "description": "Timestamped user movement, phone control action, or vision observation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "activityType": {
+          "type": "string",
+          "enum": ["MOVEMENT", "PHONE_ACTION", "EMOTION", "VISION"],
+          "description": "Type of activity event"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short activity summary"
+        },
+        "detail": {
+          "type": "string",
+          "description": "Detailed context for the event"
+        },
+        "motionState": {
+          "type": "string",
+          "enum": ["STILL", "WALKING", "ACTIVE", "SHAKING", "UNKNOWN"],
+          "description": "Detected physical movement state"
+        },
+        "emotionTag": {
+          "type": "string",
+          "description": "Companion emotion during event"
+        },
+        "stepDelta": {
+          "type": "integer",
+          "description": "Steps associated with event"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the activity"
+        }
+      },
+      "required": ["userId", "activityType", "title", "detail", "motionState", "emotionTag", "stepDelta", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persistent live conversation turn between user and Maya.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "sender": {
+          "type": "string",
+          "enum": ["USER", "MAYA"],
+          "description": "Message author"
+        },
+        "text": {
+          "type": "string",
+          "description": "Spoken or typed text"
+        },
+        "emotion": {
+          "type": "string",
+          "description": "Companion emotion tag"
+        },
+        "actionTaken": {
+          "type": "string",
+          "description": "Optional phone action executed"
+        },
+        "motionContext": {
+          "type": "string",
+          "description": "Optional physical movement context"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of message"
+        }
+      },
+      "required": ["userId", "sender", "text", "emotion", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User companion profile and preferences."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryEntry" },
+      "description": "Long-term memory bank scoped to the authenticated user."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLogEntry" },
+      "description": "Timestamped movement and phone control activity timeline."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Persistent live conversation history."
+    }
+  }
+}
